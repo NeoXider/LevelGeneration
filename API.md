@@ -74,10 +74,12 @@ Core concepts:
 - `RoomTemplate` - root descriptor prefab комнаты.
 - `DoorSocket` - socket id, size, initial state, connectability и visual state.
 - `RoomBounds`/wall geometry descriptors - source of truth для overlap/minimap/docking.
-- `RoomWallSegmentExtractor.Extract` - стены столкновений и миникарты (`RoomTemplate.WallCollisionSegments`); толщину
-  читает по собственным осям X/Z меша, поэтому меш, повёрнутый на бок, получает чужой след (известный дефект, правка
-  меняет расстановку для сохранённых сидов). `RoomWallSegmentExtractor.ExtractFootprints` - те же рендереры, след
-  ориентированного бокса меша на полу комнаты; им пользуются постеры на стенах.
+- `RoomWallSegmentExtractor.Extract` - стены столкновений и миникарты (`RoomTemplate.WallCollisionSegments`). Вертикально
+  стоящий меш (его ось Y — вертикаль комнаты) меряется по собственным осям X/Z, как раньше, поэтому расстановка комнат
+  из обычных плиток не меняется. Меш, стоящий не вертикально (модель, экспортированная с осью Z вверх, панель на стене),
+  с 6.0.3 меряется по настоящему следу на полу с минимальной толщиной коллизии 8 см: раньше такая стена становилась
+  плитой толщиной в свою высоту и закрывала коридор. `RoomWallSegmentExtractor.ExtractFootprints` - те же рендереры, след
+  ориентированного бокса каждого меша на полу комнаты; им пользуются постеры на стенах.
 - `TilesetSO`, `RoomPoolSO`, `RoomDatabase` - reusable data containers.
 
 Door docking source of truth: physical visual/bounds door center from `DoorSocket` bounds / `snapAnchor`, with yaw, size и frame width resolved from wall geometry/fallback metadata. The connection point is a full 3D local point (`ConnectionLocalXMeters`, `ConnectionLocalYMeters`, `ConnectionLocalZMeters`); placement matches connected doors on X/Y/Z. `Disabled`, disabled component и inactive door GameObject исключаются из docking.

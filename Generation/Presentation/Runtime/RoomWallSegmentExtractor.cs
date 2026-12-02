@@ -17,14 +17,18 @@ namespace Neoxider.LevelGeneration.Generation.Presentation.Runtime
         /// </summary>
         private const float MinFootprintThicknessMeters = 0.01f;
 
+        /// <summary>Cosine of the largest tilt (about 25°) at which a mesh still counts as standing upright.</summary>
+        private const float UprightCosine = 0.9f;
+
         /// <summary>
         /// Wall segments of the room for generation collision and the minimap (<see cref="RoomTemplate.WallCollisionSegments"/>).
         /// <para>
-        /// Known defect, kept on purpose: the length and thickness are read from the mesh's own X and Z axes, so a mesh
-        /// standing on its side gets a wrong footprint — a decorative plane upright on a wall becomes a slab as thick as
-        /// the plane is tall, a pipe lying along a wall becomes a short stub across it. Switching generation to
-        /// <see cref="ExtractFootprints"/> changes room placement for existing seeds and every minimap, so it waits for
-        /// an owner decision.
+        /// An upright mesh (its own Y axis is the room's vertical) is measured by its own X and Z axes, as it always was,
+        /// so rooms built from upright tiles place exactly as before. A mesh that does not stand upright — a model
+        /// exported Z-up whose nodes carry the axis conversion, a panel standing on a wall — has no length or thickness
+        /// along those axes (its Z is the height), so it is measured by its real floor footprint, the way
+        /// <see cref="ExtractFootprints"/> measures every mesh, with the collision minimum thickness. Before 6.0.3 such a
+        /// wall became a slab as thick as it is tall and closed the corridor in front of it.
         /// </para>
         /// </summary>
         public static IReadOnlyList<RoomWallSegment2D> Extract(RoomTemplate template) => ExtractSegments(template, footprints: false);
@@ -244,10 +248,33 @@ namespace Neoxider.LevelGeneration.Generation.Presentation.Runtime
             if (renderer.TryGetComponent<MeshFilter>(out MeshFilter filter)
                 && filter.sharedMesh != null)
             {
+                if (!IsUpright(roomRoot, renderer.transform))
+                {
+                    if (!TryBuildFootprintSegment(roomRoot, renderer, out RoomWallSegment2D lying))
+                    {
+                        return false;
+                    }
+
+                    segment = new RoomWallSegment2D(
+                        lying.Ax, lying.Az, lying.Bx, lying.Bz, Mathf.Max(MinWallWidthMeters, lying.WidthMeters));
+                    return true;
+                }
+
                 return TryBuildLocalBoundsSegment(roomRoot, filter.sharedMesh.bounds, renderer.transform, out segment);
             }
 
             return TryBuildWorldBoundsSegment(roomRoot, renderer.bounds, out segment);
+        }
+
+        /// <summary>
+        /// Whether the mesh stands the usual way up: its own Y axis is the room's vertical within
+        /// <see cref="UprightCosine"/>. A degenerate (zero-scaled) axis counts as upright, as before.
+        /// </summary>
+        private static bool IsUpright(Transform roomRoot, Transform meshTransform)
+        {
+            Vector3 up = (roomRoot.worldToLocalMatrix * meshTransform.localToWorldMatrix).GetColumn(1);
+            float length = up.magnitude;
+            return length < 1e-6f || Mathf.Abs(up.y) / length >= UprightCosine;
         }
 
         private static bool TryBuildLocalBoundsSegment(

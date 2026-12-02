@@ -152,6 +152,26 @@ namespace Neoxider.LevelGeneration.Tests.Runtime
         }
 
         /// <summary>
+        /// A wall exported Z-up: its node carries the -90° conversion about X, so the mesh's own Z is the height and
+        /// its own Y is the depth. Read by its own X and Z axes, an 8 m x 3.5 m wall became a 3.5 m slab that closed
+        /// the corridor in front of it; it must come out as the same 8 m x 0.4 m wall it is.
+        /// </summary>
+        [TestCase(0f)]
+        [TestCase(37f)]
+        public void WallExportedZUp_IsMeasuredByItsRealFootprint(float yawDegrees)
+        {
+            RoomTemplate room = Room(yawDegrees, new Vector3(3f, 0f, -2f));
+            GameObject lying = Cube(WallsOf(room), "WallZUp", new Vector3(0f, 1.75f, 1.7f), new Vector3(8f, 0.4f, 3.5f));
+            lying.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+
+            RoomWallSegment2D wall = RoomWallSegmentExtractor.Extract(room).Single();
+
+            Assert.That(Length(wall), Is.EqualTo(8f).Within(Tolerance), "The wall runs its 8 m along the room.");
+            Assert.That(wall.WidthMeters, Is.EqualTo(0.4f).Within(Tolerance),
+                "Its thickness is its 0.4 m depth, not its 3.5 m height.");
+        }
+
+        /// <summary>
         /// A flat decal standing on the wall has no depth on the floor; the footprints must say so instead of giving
         /// it the collision minimum of 8 cm, which would cut the wall run it lies on.
         /// </summary>
