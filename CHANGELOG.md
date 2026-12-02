@@ -1,5 +1,10 @@
 # Neoxider LevelGeneration Changelog
 
+## 6.0.4 — 2026-12-02
+
+- `LevelGenerationPackageInfo.Version` снова совпадает с `package.json`: в 6.0.3 константа осталась 6.0.2.
+  Поведение пакета не менялось.
+
 ## 6.0.3 — 2026-12-02
 
 - `RoomWallSegmentExtractor.Extract` меряет меш, стоящий не вертикально (собственная ось Y отклонена от вертикали
